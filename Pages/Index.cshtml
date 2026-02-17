@@ -1,0 +1,104 @@
+@page
+@model IndexModel
+@{
+    ViewData["Title"] = "Calculadora de Datas";
+}
+
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <h1 class="h3 mb-3">Calculadora de Diferenca entre Datas</h1>
+            <p class="text-muted mb-4">
+                Informe a data inicial, a data final e, opcionalmente, datas especiais para excluir da contagem de dias.
+            </p>
+
+            <div class="card shadow-sm mb-4">
+                <div class="card-body">
+                    <form method="post" novalidate>
+                        <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+                        <div class="mb-3">
+                            <label asp-for="Input.StartDate" class="form-label">Data inicial</label>
+                            <input asp-for="Input.StartDate" type="datetime-local" asp-format="{0:yyyy-MM-ddTHH:mm}" class="form-control" />
+                            <span asp-validation-for="Input.StartDate" class="text-danger"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="Input.EndDate" class="form-label">Data final</label>
+                            <input asp-for="Input.EndDate" type="datetime-local" asp-format="{0:yyyy-MM-ddTHH:mm}" class="form-control" />
+                            <span asp-validation-for="Input.EndDate" class="text-danger"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="SpecialDatesRaw" class="form-label">Datas especiais (opcional)</label>
+                            <textarea asp-for="SpecialDatesRaw"
+                                      class="form-control"
+                                      rows="5"
+                                      placeholder="Uma data por linha. Ex.: 2026-02-17 ou 2026-02-17T08:30"></textarea>
+                            <span asp-validation-for="SpecialDatesRaw" class="text-danger"></span>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary">Calcular</button>
+                    </form>
+                </div>
+            </div>
+
+            @if (Model.Result is not null)
+            {
+                <div class="card shadow-sm">
+                    <div class="card-header fw-semibold">Resultado</div>
+                    <div class="card-body">
+                        <div class="row g-3">
+                            <div class="col-sm-6">
+                                <div class="border rounded p-3 h-100">
+                                    <div class="text-muted">Anos</div>
+                                    <div class="fs-4">@Model.Result.Years</div>
+                                </div>
+                            </div>
+                            <div class="col-sm-6">
+                                <div class="border rounded p-3 h-100">
+                                    <div class="text-muted">Meses</div>
+                                    <div class="fs-4">@Model.Result.Months</div>
+                                </div>
+                            </div>
+                            <div class="col-sm-6">
+                                <div class="border rounded p-3 h-100">
+                                    <div class="text-muted">Dias</div>
+                                    <div class="fs-4">@Model.Result.Days</div>
+                                </div>
+                            </div>
+                            <div class="col-sm-6">
+                                <div class="border rounded p-3 h-100">
+                                    <div class="text-muted">Horas</div>
+                                    <div class="fs-4">@Model.Result.Hours</div>
+                                </div>
+                            </div>
+                            <div class="col-sm-6">
+                                <div class="border rounded p-3 h-100">
+                                    <div class="text-muted">Total absoluto de dias</div>
+                                    <div class="fs-4">@Model.Result.TotalDays</div>
+                                </div>
+                            </div>
+                            <div class="col-sm-6">
+                                <div class="border rounded p-3 h-100">
+                                    <div class="text-muted">Total absoluto de horas</div>
+                                    <div class="fs-4">@Model.Result.TotalHours</div>
+                                </div>
+                            </div>
+                            <div class="col-12">
+                                <div class="border rounded p-3">
+                                    <div class="text-muted">Total de dias excluindo datas especiais</div>
+                                    <div class="fs-4">@Model.Result.TotalDaysExcludingSpecialDates</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

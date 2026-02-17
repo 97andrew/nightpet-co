@@ -1,0 +1,393 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Calculadora de Datas</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body {
+            background: #f7fbff;
+        }
+
+        .topbar {
+            background-color: #e6f4ff;
+        }
+
+        .result-label {
+            color: #6c757d;
+            font-size: 0.9rem;
+        }
+
+        .result-value {
+            font-size: 1.5rem;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+<header>
+    <nav class="navbar topbar border-bottom mb-4">
+        <div class="container">
+            <span class="navbar-brand mb-0 h1">Calculadora de Datas</span>
+        </div>
+    </nav>
+</header>
+
+<main class="container pb-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-9">
+            <div class="card shadow-sm mb-4">
+                <div class="card-body">
+                    <h1 class="h4 mb-3">Calcular diferença entre duas datas</h1>
+                    <p class="text-muted">Funciona 100% no navegador para publicação no GitHub Pages.</p>
+
+                    <div id="errorMessage" class="alert alert-danger d-none" role="alert"></div>
+
+                    <form id="calculationForm" novalidate>
+                        <div class="mb-3">
+                            <label for="startDate" class="form-label">Data inicial</label>
+                            <input id="startDate" type="datetime-local" class="form-control" required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="endDate" class="form-label">Data final</label>
+                            <input id="endDate" type="datetime-local" class="form-control" required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="specialDates" class="form-label">Datas especiais (opcional)</label>
+                            <textarea id="specialDates" class="form-control" rows="5" placeholder="Uma por linha. Ex.: 2026-02-17 ou 17/02/2026"></textarea>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary">Calcular</button>
+                    </form>
+                </div>
+            </div>
+
+            <section id="resultSection" class="card shadow-sm d-none">
+                <div class="card-header fw-semibold">Resultado</div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-sm-6">
+                            <div class="border rounded p-3 h-100">
+                                <div class="result-label">Anos</div>
+                                <div id="years" class="result-value">0</div>
+                            </div>
+                        </div>
+                        <div class="col-sm-6">
+                            <div class="border rounded p-3 h-100">
+                                <div class="result-label">Meses</div>
+                                <div id="months" class="result-value">0</div>
+                            </div>
+                        </div>
+                        <div class="col-sm-6">
+                            <div class="border rounded p-3 h-100">
+                                <div class="result-label">Dias</div>
+                                <div id="days" class="result-value">0</div>
+                            </div>
+                        </div>
+                        <div class="col-sm-6">
+                            <div class="border rounded p-3 h-100">
+                                <div class="result-label">Horas</div>
+                                <div id="hours" class="result-value">0</div>
+                            </div>
+                        </div>
+                        <div class="col-sm-6">
+                            <div class="border rounded p-3 h-100">
+                                <div class="result-label">Total absoluto de dias</div>
+                                <div id="totalDays" class="result-value">0</div>
+                            </div>
+                        </div>
+                        <div class="col-sm-6">
+                            <div class="border rounded p-3 h-100">
+                                <div class="result-label">Total absoluto de horas</div>
+                                <div id="totalHours" class="result-value">0</div>
+                            </div>
+                        </div>
+                        <div class="col-12">
+                            <div class="border rounded p-3">
+                                <div class="result-label">Total de dias excluindo datas especiais</div>
+                                <div id="totalDaysExcludingSpecialDates" class="result-value">0</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </div>
+</main>
+
+<script>
+    const millisecondsPerHour = 60 * 60 * 1000;
+    const millisecondsPerDay = 24 * 60 * 60 * 1000;
+
+    const form = document.getElementById("calculationForm");
+    const startDateInput = document.getElementById("startDate");
+    const endDateInput = document.getElementById("endDate");
+    const specialDatesInput = document.getElementById("specialDates");
+    const errorMessage = document.getElementById("errorMessage");
+    const resultSection = document.getElementById("resultSection");
+
+    const output = {
+        years: document.getElementById("years"),
+        months: document.getElementById("months"),
+        days: document.getElementById("days"),
+        hours: document.getElementById("hours"),
+        totalDays: document.getElementById("totalDays"),
+        totalHours: document.getElementById("totalHours"),
+        totalDaysExcludingSpecialDates: document.getElementById("totalDaysExcludingSpecialDates")
+    };
+
+    initializeDefaults();
+
+    form.addEventListener("submit", function (event) {
+        event.preventDefault();
+        clearError();
+
+        const startDate = parseDateTimeLocal(startDateInput.value);
+        const endDate = parseDateTimeLocal(endDateInput.value);
+
+        if (!startDate || !endDate) {
+            showError("Preencha data inicial e data final.");
+            return;
+        }
+
+        if (endDate <= startDate) {
+            showError("A data final deve ser maior que a data inicial.");
+            return;
+        }
+
+        const parsedSpecialDates = parseSpecialDates(specialDatesInput.value);
+        if (!parsedSpecialDates.success) {
+            showError(parsedSpecialDates.message);
+            return;
+        }
+
+        const result = calculate(startDate, endDate, parsedSpecialDates.specialDates);
+        renderResult(result);
+    });
+
+    function initializeDefaults() {
+        const now = new Date();
+        const tomorrow = new Date(now.getTime());
+        tomorrow.setDate(tomorrow.getDate() + 1);
+
+        startDateInput.value = formatForDateTimeLocal(now);
+        endDateInput.value = formatForDateTimeLocal(tomorrow);
+    }
+
+    function calculate(startDate, endDate, specialDates) {
+        const detailed = calculateDetailedDifference(startDate, endDate);
+        const totalDays = calculateTotalDays(startDate, endDate);
+        const totalHours = Math.floor((endDate.getTime() - startDate.getTime()) / millisecondsPerHour);
+        const totalDaysExcludingSpecialDates = calculateTotalDaysExcludingSpecialDates(
+            startDate,
+            endDate,
+            totalDays,
+            specialDates);
+
+        return {
+            years: detailed.years,
+            months: detailed.months,
+            days: detailed.days,
+            hours: detailed.hours,
+            totalDays,
+            totalHours,
+            totalDaysExcludingSpecialDates
+        };
+    }
+
+    function calculateDetailedDifference(startDate, endDate) {
+        let referenceDate = new Date(startDate.getTime());
+
+        let years = 0;
+        while (addYears(referenceDate, 1) <= endDate) {
+            referenceDate = addYears(referenceDate, 1);
+            years++;
+        }
+
+        let months = 0;
+        while (addMonths(referenceDate, 1) <= endDate) {
+            referenceDate = addMonths(referenceDate, 1);
+            months++;
+        }
+
+        let days = 0;
+        while (addDays(referenceDate, 1) <= endDate) {
+            referenceDate = addDays(referenceDate, 1);
+            days++;
+        }
+
+        const hours = Math.floor((endDate.getTime() - referenceDate.getTime()) / millisecondsPerHour);
+
+        return { years, months, days, hours };
+    }
+
+    function calculateTotalDays(startDate, endDate) {
+        const startDayNumber = toLocalDayNumber(startDate);
+        const endDayNumber = toLocalDayNumber(endDate);
+        return Math.floor((endDayNumber - startDayNumber) / millisecondsPerDay);
+    }
+
+    function calculateTotalDaysExcludingSpecialDates(startDate, endDate, totalDays, specialDates) {
+        if (totalDays === 0 || specialDates.length === 0) {
+            return totalDays;
+        }
+
+        const startDayNumber = toLocalDayNumber(startDate);
+        const endDayNumber = toLocalDayNumber(endDate);
+        const uniqueSpecialDays = new Set();
+
+        for (const specialDate of specialDates) {
+            const specialDayNumber = toLocalDayNumber(specialDate);
+            if (specialDayNumber >= startDayNumber && specialDayNumber < endDayNumber) {
+                uniqueSpecialDays.add(specialDayNumber);
+            }
+        }
+
+        return Math.max(0, totalDays - uniqueSpecialDays.size);
+    }
+
+    function parseSpecialDates(rawValue) {
+        const lines = rawValue
+            .split(/\r?\n/)
+            .map(line => line.trim())
+            .filter(line => line.length > 0);
+
+        const specialDates = [];
+
+        for (const line of lines) {
+            const parsed = parseSpecialDateLine(line);
+            if (!parsed) {
+                return {
+                    success: false,
+                    message: `Data especial invalida: "${line}". Use formatos como 2026-02-17, 2026-02-17T08:30, 17/02/2026 ou 17/02/2026 08:30.`,
+                    specialDates: []
+                };
+            }
+
+            specialDates.push(parsed);
+        }
+
+        return { success: true, specialDates };
+    }
+
+    function parseSpecialDateLine(value) {
+        const isoDateTimeRegex = /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2}))?$/;
+        const brDateTimeRegex = /^(\d{2})\/(\d{2})\/(\d{4})(?:\s+(\d{2}):(\d{2}))?$/;
+
+        let match = value.match(isoDateTimeRegex);
+        if (match) {
+            const year = Number(match[1]);
+            const month = Number(match[2]);
+            const day = Number(match[3]);
+            const hour = Number(match[4] || 0);
+            const minute = Number(match[5] || 0);
+            return createLocalDateOrNull(year, month, day, hour, minute);
+        }
+
+        match = value.match(brDateTimeRegex);
+        if (match) {
+            const day = Number(match[1]);
+            const month = Number(match[2]);
+            const year = Number(match[3]);
+            const hour = Number(match[4] || 0);
+            const minute = Number(match[5] || 0);
+            return createLocalDateOrNull(year, month, day, hour, minute);
+        }
+
+        const fallback = new Date(value);
+        return Number.isNaN(fallback.getTime()) ? null : fallback;
+    }
+
+    function parseDateTimeLocal(value) {
+        if (!value) {
+            return null;
+        }
+
+        const date = new Date(value);
+        return Number.isNaN(date.getTime()) ? null : date;
+    }
+
+    function createLocalDateOrNull(year, month, day, hour, minute) {
+        const date = new Date(year, month - 1, day, hour, minute, 0, 0);
+        if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) {
+            return null;
+        }
+
+        if (date.getHours() !== hour || date.getMinutes() !== minute) {
+            return null;
+        }
+
+        return date;
+    }
+
+    function addYears(date, years) {
+        const year = date.getFullYear() + years;
+        const month = date.getMonth();
+        const day = Math.min(date.getDate(), daysInMonth(year, month));
+
+        return new Date(year, month, day, date.getHours(), date.getMinutes(), date.getSeconds(), date.getMilliseconds());
+    }
+
+    function addMonths(date, months) {
+        const totalMonths = date.getMonth() + months;
+        const year = date.getFullYear() + Math.floor(totalMonths / 12);
+        const month = ((totalMonths % 12) + 12) % 12;
+        const day = Math.min(date.getDate(), daysInMonth(year, month));
+
+        return new Date(year, month, day, date.getHours(), date.getMinutes(), date.getSeconds(), date.getMilliseconds());
+    }
+
+    function addDays(date, days) {
+        const next = new Date(date.getTime());
+        next.setDate(next.getDate() + days);
+        return next;
+    }
+
+    function daysInMonth(year, monthZeroBased) {
+        return new Date(year, monthZeroBased + 1, 0).getDate();
+    }
+
+    function toLocalDayNumber(date) {
+        return Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
+    }
+
+    function renderResult(result) {
+        output.years.textContent = result.years;
+        output.months.textContent = result.months;
+        output.days.textContent = result.days;
+        output.hours.textContent = result.hours;
+        output.totalDays.textContent = result.totalDays;
+        output.totalHours.textContent = result.totalHours;
+        output.totalDaysExcludingSpecialDates.textContent = result.totalDaysExcludingSpecialDates;
+
+        resultSection.classList.remove("d-none");
+    }
+
+    function showError(message) {
+        errorMessage.textContent = message;
+        errorMessage.classList.remove("d-none");
+    }
+
+    function clearError() {
+        errorMessage.textContent = "";
+        errorMessage.classList.add("d-none");
+    }
+
+    function formatForDateTimeLocal(date) {
+        const year = date.getFullYear();
+        const month = pad2(date.getMonth() + 1);
+        const day = pad2(date.getDate());
+        const hour = pad2(date.getHours());
+        const minute = pad2(date.getMinutes());
+        return `${year}-${month}-${day}T${hour}:${minute}`;
+    }
+
+    function pad2(value) {
+        return String(value).padStart(2, "0");
+    }
+</script>
+</body>
+</html>
